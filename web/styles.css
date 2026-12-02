@@ -51,3 +51,8 @@
 .task-actions button:hover{background:#1c3e4e;text-decoration:none}
 .task-import-status{margin:12px 0 0;color:#b3cad0;font-size:12px;line-height:1.65;min-height:1.2em;overflow-wrap:anywhere}
 @media(max-width:430px){.task-actions{gap:8px}.task-actions button{flex:1 1 130px}}
+
+/* Studio Niko Cinematic System v2 — local CSS, no added dependency */
+:root{--sn-bg:#07131c;--sn-panel:#10232e;--sn-line:#345261;--sn-text:#f2f7f7;--sn-muted:#adbec7;--sn-accent:#80e4d9;--sn-gold:#e9bf7b;--sn-radius:16px}
+:root{--bg:var(--sn-bg);--panel:var(--sn-panel);--line:var(--sn-line);--muted:var(--sn-muted);--cyan:var(--sn-accent);--gold:var(--sn-gold);background:var(--bg);color:var(--sn-text)}.sidebar{background:var(--sn-panel)}.chat-panel,.tools-panel{border-radius:var(--sn-radius);border-color:var(--sn-line)}.nav-link{border-radius:10px}.nav-link.selected{border-color:var(--sn-accent)}.back-link{border-radius:10px}.send-btn{border-radius:10px}.topbar h1{font-weight:650}button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline-color:var(--sn-gold)}
+@media(prefers-reduced-motion:reduce){button:focus-visible{transition:none}}
