@@ -33,8 +33,8 @@ function addMessage(role,text,source=null){
  const avatar=document.createElement('span');avatar.className='avatar';avatar.textContent=role==='user'?'U':'N';
  const bubble=document.createElement('div');bubble.className='bubble';
  const p=document.createElement('p');p.textContent=text;bubble.appendChild(p);
- if(source&&/^https:\/\/(?:fr\.wikipedia\.org|github\.com|studio-niko-hub\.vercel\.app)\//.test(source)){
-  const link=document.createElement('a');link.className='source';link.href=source;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Consulter la source ↗';bubble.appendChild(link);
+ if(source&&/^https:\/\/(?:fr\.wikipedia\.org|github\.com|studio-niko-hub\.vercel\.app|meteofrance\.com)\//.test(source)){
+  const link=document.createElement('a');link.className='source';link.href=source;link.target='_blank';link.rel='noopener noreferrer';link.dataset.publicSource='true';link.textContent='Consulter la source ↗';bubble.appendChild(link);
  }
  row.append(avatar,bubble);messages.appendChild(row);messages.scrollTop=messages.scrollHeight;
  if(role==='assistant'&&$('read-aloud').checked&&'speechSynthesis' in window){speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.lang='fr-FR';utterance.rate=1;speechSynthesis.speak(utterance);}
@@ -76,7 +76,7 @@ function calculate(raw){
 async function assistantCommand(text){
  const q=text.trim();
  if(/^(salut|bonjour|bonsoir|aide|help|commandes|que peux[- ]tu faire)[ !?]*$/i.test(q))
-  return {answer:'Je peux rechercher une information sur Wikipédia (« Qui est Alice Guy ? »), consulter la météo (« météo à Nantes »), calculer (« calcule (24 * 16) / 3 »), ajouter une tâche (« ajoute tâche : préparer le tournage ») ou afficher « mes tâches ». La dictée et la lecture dépendent du navigateur. Le moteur multi-agents Python n’est pas connecté.'};
+  return {answer:'Je peux ouvrir Wikipédia (« Qui est Alice Guy ? ») ou Météo-France (« météo à Nantes »), calculer (« calcule (24 * 16) / 3 »), ajouter une tâche (« ajoute tâche : préparer le tournage ») ou afficher « mes tâches ». La dictée et la lecture dépendent du navigateur. Le moteur multi-agents Python n’est pas connecté.'};
  const add=/^(?:ajoute(?:r)?(?: une)? t[aâ]che|note une t[aâ]che|rappelle[- ]moi de)\s*[:\-]?\s+(.+)$/i.exec(q);
  if(add){const ok=addTask(add[1]);return {answer:ok?'Tâche ajoutée à cet appareil : '+add[1]:'Impossible d’ajouter la tâche (limite atteinte ou titre vide).'};}
  if(/^(?:mes t[aâ]ches|liste des t[aâ]ches|affiche les t[aâ]ches)$/i.test(q))return{answer:tasks.length?tasks.map((x,i)=>(i+1)+'. '+(x.done?'[terminée] ':'')+x.text).join('\n'):'Vous n’avez encore aucune tâche enregistrée sur cet appareil.'};
@@ -86,22 +86,17 @@ async function assistantCommand(text){
  if(weather){
    let city=(weather[1]||'').trim().replace(/[?!]+$/,'');
    if(!city||/^(?:aujourd'hui|maintenant|actuelle?)$/i.test(city))return{answer:'Précise une ville, par exemple : « météo à Nantes ». Je ne collecte pas ta position automatiquement.'};
-   return await askApi({type:'weather',query:city.slice(0,100)});
+   return {answer:'Pour la météo à '+city.slice(0,100)+', ouvre Météo-France puis saisis la ville. NikoAssist ne contacte aucun service automatiquement.',source:'https://meteofrance.com/'};
  }
  if(/^(?:quelle heure|il est quelle heure|nous sommes quel jour|quelle date)/i.test(q))
    return{answer:'Nous sommes le '+new Intl.DateTimeFormat('fr-FR',{dateStyle:'full',timeStyle:'short',timeZone:'Europe/Paris'}).format(new Date())+' (heure de Paris).'};
  const wiki=/^(?:qui est|qui [eé]tait|qu.est[- ]ce que|c.est quoi|d[eé]finis|recherche|cherche|wikip[eé]dia|parle[- ]moi de)\s+(.+?)[?!.\s]*$/i.exec(q);
- if(wiki)return await askApi({type:'wiki',query:wiki[1].trim().slice(0,120)});
+ if(wiki){
+  const source=new URL('https://fr.wikipedia.org/w/index.php');
+  source.searchParams.set('search',wiki[1].trim().slice(0,120));
+  return {answer:'Ouvre les résultats de recherche sur Wikipédia. La recherche est transmise à Wikipédia seulement si tu ouvres le lien.',source:source.href};
+ }
  return{answer:'Je n’ai pas de moteur conversationnel général connecté pour répondre avec fiabilité. Essaie « Recherche Alice Guy », « Météo Rennes », « Calcule 24*8 » ou « Ajoute tâche : ... ». Pour le véritable multi-agents, le runtime Python de NikoAssist doit encore être relié à un service sécurisé.'};
-}
-async function askApi(payload){
- const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),10000);
- try{
-  const response=await fetch('./api/assistant',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload),signal:controller.signal});
-  const data=await response.json();if(!response.ok)throw Error(data.error||'Erreur HTTP '+response.status);
-  return{answer:data.answer||'Aucun résultat trouvé.',source:data.source||null};
- }catch(e){return{answer:'Service momentanément indisponible. Vérifie ta connexion et réessaie. '+(e.name==='AbortError'?'Délai de réponse dépassé.':'')};}
- finally{clearTimeout(timer);}
 }
 let busy=false;
 async function sendMessage(text){
@@ -171,10 +166,6 @@ else{
   $('microphone').classList.add('listening');recognition.start();
  });
 }
-async function health(){
- try{const res=await fetch('./api/health',{cache:'no-store'});if(!res.ok)throw Error('Not ready');const data=await res.json();if(data.ok)$('service-status').textContent='Outils web prêts';else throw Error('Not ready');}
- catch{$('service-status').textContent='Services web indisponibles';}
-}
 $('year').textContent=new Date().getFullYear();
 
 // Explicit one-way handoff from Studio Niko Hub, encoded in URL fragment so it is not sent to Vercel.
@@ -212,6 +203,6 @@ function importHubHandoff(){
  addMessage('assistant','Projet « '+project+' » : '+count+' nouvelle(s) tâche(s) importée(s). Les doublons ont été ignorés. Les tâches restent sur ce navigateur.');
 }
 
-renderTasks();importHubHandoff();health();
+renderTasks();importHubHandoff();
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}),{once:true});
 })();

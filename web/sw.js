@@ -1,5 +1,5 @@
 /* NikoAssist Web — mises à jour des ressources avec secours hors connexion. */
-const CACHE='nikoassist-web-v7-network-first';
+const CACHE='nikoassist-web-v8-static';
 const PREFIX='nikoassist-web-';
 const ASSETS=['./','./index.html','./styles.css','./app.js','./tasks-backup.js','./studio-niko-core.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png','./install.js'];
 const ROOT=new URL('./',self.registration.scope);

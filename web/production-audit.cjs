@@ -1,8 +1,8 @@
 'use strict';
 /* Audit HTTP en lecture seule. Un GET réussi n'est PAS un test navigateur. */
 const fs=require('node:fs/promises');
-const BASE='https://nikoassist-pwa.vercel.app';
-const EXPECTED_CACHE='nikoassist-web-v7-network-first';
+const BASE='https://nikoju1977.github.io/Nikoassist/';
+const EXPECTED_CACHE='nikoassist-web-v8-static';
 
 async function inspect(fetchImpl=globalThis.fetch){
   const rules=[
@@ -11,13 +11,13 @@ async function inspect(fetchImpl=globalThis.fetch){
     {id:'interface',path:'/app.js',matches:t=>t.includes('syncHelpDuringEditing')},
     {id:'sauvegarde',path:'/tasks-backup.js',matches:t=>t.includes('nikoassist-tasks-v1')},
     {id:'style',path:'/styles.css',matches:t=>t.includes('.shell')},
-    {id:'sante',path:'/api/health',matches:t=>{
-      try{const json=JSON.parse(t);return json.ok===true&&json.service==='nikoassist-web'&&typeof json.pythonEngineConnected==='boolean';}
+    {id:'manifest',path:'/manifest.webmanifest',matches:t=>{
+      try{const json=JSON.parse(t);return json.short_name==='NikoAssist'&&json.scope==='./'&&json.start_url==='./';}
       catch{return false;}
     }}
   ];
   const checks=await Promise.all(rules.map(async({id,path,matches})=>{
-    const url=new URL(path,BASE).href;
+    const url=new URL(path.replace(/^\//,''),BASE).href;
     try{
       const response=await fetchImpl(url,{
         method:'GET',redirect:'follow',signal:AbortSignal.timeout(12000),
