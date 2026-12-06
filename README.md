@@ -55,19 +55,19 @@ flowchart TD
 | --- | --- | --- |
 | Runtime Python (`main`, extension) | `agent_team`, délégation MuseAgent, budgets, Sentinel | Nécessite nanoMuse et un modèle configuré |
 | `source-nikoassist` | Sources mobiles intégrées (voir branche liée ci-dessous) | Build et signature à vérifier séparément |
-| [`web/`](web/README.md) | Calculatrice sans `eval`, tâches locales, sauvegarde JSON, dictée si compatible, PWA, Wikipédia et météo via proxy | Pas de connexion de cette PWA à `agent_team` ; requêtes externes pour Wikipédia/météo |
+| [`web/`](web/README.md) | Calculatrice sans `eval`, tâches locales, sauvegarde JSON, dictée si compatible, PWA, liens directs Wikipédia et Météo-France | Pas de connexion de cette PWA à `agent_team` ; liens externes ouverts à la demande |
 
 ```mermaid
 flowchart LR
   PWA[Vanilla JS PWA] --> Tasks[Local tasks and JSON]
-  PWA --> Proxy[Optional HTTP queries]
-  Proxy --> Sources[Wikipedia / Open-Meteo]
+  PWA --> Links[Public links opened by user]
+  Links --> Sources[Wikipedia / Météo-France]
   Native[nanoMuse client] --> Runtime[Python agent_team]
   Runtime --> Policy[Budgets and Sentinel]
   Policy --> Provider[Configured model and tools]
 ```
 
-**Quickstart Web :** servir le dossier `web/` par `python -m http.server 8000 --directory web` puis ouvrir http://localhost:8000/. Les tâches et calculs sont locaux ; les routes Vercel nécessitent leur environnement serveur. [URL de déploiement documentée](https://nikoassist-pwa.vercel.app/) (disponibilité non vérifiée lors de cette mise à jour). Les sauvegardes JSON et le stockage local des tâches sont en clair. Les clés du runtime Python relèvent du coffre nanoMuse, pas de la PWA.
+**Quickstart Web :** servir le dossier `web/` par `python -m http.server 8000 --directory web` puis ouvrir http://localhost:8000/. Les tâches et calculs sont locaux ; aucun serveur NikoAssist n’est requis. [URL de déploiement documentée](https://nikoassist-pwa.vercel.app/) (disponibilité non vérifiée lors de cette mise à jour). Les sauvegardes JSON et le stockage local des tâches sont en clair. Les clés du runtime Python relèvent du coffre nanoMuse, pas de la PWA.
 
 [Documentation Web](web/README.md) · [Audit de production](web/production-audit.cjs) · [Workflow de vérification](.github/workflows/verify.yml). La présence de ces fichiers ne prouve pas la réussite du dernier run.
 
@@ -181,7 +181,7 @@ NikoAssist extends nanoMuse with an `agent_team` tool, bounded planning and dele
 
 Installation: follow [INSTALLATION.md](docs/INSTALLATION.md) using the pinned upstream revision. For a reproducible offline test, run the commands in that guide. The CI badge reports workflow state, not device certification. No tests were rerun for this documentation update.
 
-The separate Vanilla JS PWA includes local tasks, backup/restore and arithmetic; Wikipedia and weather use server routes. It is not connected to the Python agent_team runtime. Contributions to GPL-covered code must preserve GPL rights, corresponding source and upstream attribution. Suggested first issue: a focused policy or task-restore regression.
+The separate Vanilla JS PWA includes local tasks, backup/restore and arithmetic; Wikipedia and weather open external links on demand. It is not connected to the Python agent_team runtime. Contributions to GPL-covered code must preserve GPL rights, corresponding source and upstream attribution. Suggested first issue: a focused policy or task-restore regression.
 
 ## Contribuer / Contributing
 

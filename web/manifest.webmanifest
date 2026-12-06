@@ -1,7 +1,7 @@
 {
   "name": "NikoAssist Web — Studio Niko",
   "short_name": "NikoAssist",
-  "description": "Assistant web public sans clé : recherche, météo, tâches et voix.",
+  "description": "Assistant statique : tâches locales, calculatrice, voix du navigateur et liens publics.",
   "start_url": "./",
   "scope": "./",
   "id": "./",

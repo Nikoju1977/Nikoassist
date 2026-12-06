@@ -2,32 +2,15 @@
 
 Cette interface **web/** est un complément **fonctionnel et autonome** du projet NikoAssist, créé pour réparer la configuration Vercel qui pointait vers un répertoire inexistant.
 
-## Fonctionnalités vérifiables
+## Édition statique
+- Calculatrice, tâches, import/export et installation PWA restent disponibles. Les tâches restent sur l’origine Web qui les a enregistrées.
+- Les commandes Wikipédia et météo ouvrent un lien sur demande ; aucun proxy, endpoint de santé ni appel API NikoAssist. Météo-France demande de saisir la ville sur son site.
+- La dictée et la lecture vocale restent des fonctions du navigateur. La dictée peut utiliser le service du navigateur selon l’appareil ; elle ne passe pas par un serveur NikoAssist.
+- Le moteur multi-agents Python n’est pas connecté et n’est pas modifié.
 
-- Consultation sourcée de Wikipédia (fr) via proxy HTTPS Vercel ; toute réponse renvoie à un article.
-- Météo actuelle via géocodage et prévisions Open-Meteo, sur saisie manuelle de la ville (aucun GPS ni géolocalisation automatique).
-- Calculatrice arithmétique sans \`eval\`.
-- Liste de tâches stockée localement et export JSON (pas de synchronisation distante).
-- Dictée vocale (si compatible et autorisée par le navigateur), synthèse vocale et PWA.
+Servir uniquement les ressources statiques du dossier web sur un hébergement HTTPS. Ne pas publier les scripts de test, ni le moteur Python. Sur un autre domaine, exporter puis importer la sauvegarde JSON pour retrouver les tâches.
 
-**Important :** l'outil web n'exécute **pas** les sous-agents de l'orchestrateur Python \`agent_team\`. Pour les activer, il faudra un backend sécurisé, une gestion des autorisations Sentinel et des identifiants API conservés sur serveur. L'absence de ces services n'est jamais dissimulée.
-
-## Publication
-
-- Vercel project \`nikoassist-pwa\`
-- Root Directory : \`web\`
-- Framework : Other / null
-- No \`npm install\` ni build command requis ; endpoints disponibles sous \`/api/assistant\` et \`/api/health\`.
-- Aucun jeton API n'est intégré au navigateur ou dans le dépôt.
-
-## Sécurité
-
-La route \`api/assistant.js\` ne contacte que deux services publics : Wikipédia et Open-Meteo. Les utilisateurs ne peuvent pas fournir d'URL arbitraire. Les entrées sont limitées en longueur, les requêtes ont un délai d'expiration et ne stockent aucune conversation. Les informations médicales confidentielles, les clés privées et les données de paiement n'ont pas leur place dans cette interface.
-
-## Tests
-
-\`node web/check.cjs\` vérifie la syntaxe JavaScript et la présence des contrôles. Les tests d'intégration réseau et mobile doivent ensuite être exécutés contre le déploiement Vercel.
-
+Contrôles : node web/check.cjs, node web/sw-check.cjs, node web/browser-smoke.cjs et node web/production-audit.test.cjs. L’audit de production est distinct ; il peut signaler une publication antérieure sans invalider les tests locaux.
 
 ## Import depuis Studio Niko Hub
 
@@ -50,12 +33,19 @@ Depuis « Mes tâches », utilisez **Exporter JSON** pour enregistrer un fichier
 
 L'application dispose d'icônes PNG 192×192 et 512×512, d'un service worker pour les ressources statiques et d'un bouton « Installer la PWA ». Android Chrome : bouton Installer, ou menu ⋮ → Installer l'application / Ajouter à l'écran d'accueil. iPhone Safari : Partager → Sur l'écran d'accueil. Chrome/Edge desktop : icône d'installation dans la barre d'adresse ou menu du navigateur.
 
-Une PWA n'est pas un APK signé. Hors ligne : interface et tâches locales accessibles si l'application a déjà été chargée ; recherche Wikipédia et météo nécessitent Internet.
+Une PWA n'est pas un APK signé. Hors ligne : interface et tâches locales accessibles si l'application a déjà été chargée ; l’ouverture des liens Wikipédia et Météo-France nécessite Internet.
 
 ## Audit de la version publique (lecture seule)
 
-`node web/production-audit.cjs` effectue des requêtes HTTP publiques contre `https://nikoassist-pwa.vercel.app/`, sans identifiants et sans modification des tâches. Il vérifie le HTML d'accueil, le service worker `nikoassist-web-v7-network-first`, la logique d'aide mobile, le module de sauvegarde, le CSS et l'API de santé.
+`node web/production-audit.cjs` effectue des requêtes HTTP publiques contre `https://nikoju1977.github.io/Nikoassist/`, sans identifiants et sans modification des tâches. Il vérifie le HTML d'accueil, le service worker `nikoassist-web-v8-static`, la logique d'aide mobile, le module de sauvegarde, le CSS et le manifeste.
 
 La CI exécute également `node web/production-audit.test.cjs` avec de fausses réponses réseau, puis l'audit réel. Le résultat figure dans le **résumé GitHub Actions** et dans un fichier JSON joint à l'exécution (`nikoassist-production-http-audit`). Tant que l'ancienne version est en ligne, le rapport signale `outdated_or_incomplete` : ce constat **n'empêche pas les tests du code source de réussir**. L'option `NIKOASSIST_AUDIT_STRICT=1` permet à un opérateur d'en faire volontairement un test bloquant.
 
 Les statuts `http_verified`, `outdated_or_incomplete` et `partially_unreachable` portent exclusivement sur les réponses HTTP. Ils ne prouvent ni l'affichage iPhone/Android physique, ni l'exécution d'un moteur Python, ni les appels aux services IA externes. Vérifier indépendamment `target=production`, le SHA exact, puis la navigation et l'installation PWA.
+
+## GitHub Pages
+Configurer Settings → Pages → Source : GitHub Actions, puis lancer manuellement
+le workflow « NikoAssist - GitHub Pages statique » sur la branche principale.
+Seuls les fichiers publics explicitement listés sont publiés, après les tests.
+Ne pas changer d’adresse avant d’avoir exporté les tâches depuis l’instance
+existante. Les tâches ne traversent pas deux domaines automatiquement.

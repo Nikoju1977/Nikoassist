@@ -31,7 +31,7 @@ function taskFileInput(json,name='nikoassist-taches.json'){
    'picker.dispatchEvent(new Event("change",{bubbles:true}));return true;})()';
 }
 async function main(){
- let server,chrome,ws;const pending=new Map(),browserErrors=[],httpPosts=[];
+ let server,chrome,ws;const pending=new Map(),browserErrors=[],httpPosts=[],unexpectedRequests=[];
  const tmp=await fs.mkdtemp(path.join(os.tmpdir(),'nikoassist-browser-'));
  let seq=0,diagnostics='';
  try{
@@ -59,7 +59,12 @@ async function main(){
   ws.addEventListener('message',event=>{
    const msg=JSON.parse(event.data);
    if(msg.method==='Runtime.exceptionThrown')browserErrors.push(msg.params?.exceptionDetails?.exception?.description||'Browser exception');
-   if(msg.method==='Network.requestWillBeSent'&&msg.params?.request?.method==='POST')httpPosts.push(msg.params.request.url);
+   if(msg.method==='Network.requestWillBeSent'){
+    const request=msg.params.request;
+    if(request.method==='POST')httpPosts.push(request.url);
+    const target=new URL(request.url);
+    if(/^https?:$/.test(target.protocol)&&(target.origin!==base||target.pathname.startsWith('/api/')))unexpectedRequests.push(target.href);
+   }
    if(!msg.id||!pending.has(msg.id))return;
    const p=pending.get(msg.id);pending.delete(msg.id);
    msg.error?p.reject(Error(JSON.stringify(msg.error))):p.resolve(msg.result);
@@ -82,6 +87,17 @@ async function main(){
   await call('Page.navigate',{url:base+'/'});
   await wait('document.readyState==="complete"&&!!document.querySelector("#import-tasks")&&!!window.NikoAssistTaskBackup','PWA initialized');
   await evaluate('window.confirm=()=>true;true');
+  const prompt=value=>'(()=>{document.querySelector("#message").value='+JSON.stringify(value)+';document.querySelector("#prompt-form").requestSubmit();return true})()';
+  await evaluate(prompt('Calcule (24 * 16) / 3'));
+  await wait('document.querySelector("#messages").textContent.includes("Résultat : 128")','calculator is local');
+  await evaluate(prompt('Qui est Alice Guy ?'));
+  const wikiUrl=await wait('document.querySelector("#messages a[data-public-source]")?.href','Wikipedia direct link');
+  assert.equal(new URL(wikiUrl).origin,'https://fr.wikipedia.org');
+  assert.equal(new URL(wikiUrl).searchParams.get('search'),'Alice Guy');
+  await evaluate(prompt('Météo à Nantes'));
+  const weatherLink=await wait('Array.from(document.querySelectorAll("#messages a[data-public-source]")).find(a=>a.href.startsWith("https://meteofrance.com/"))?.href','Météo-France direct link');
+  assert.equal(weatherLink,'https://meteofrance.com/');
+
   await evaluate('(()=>{document.querySelector("#task-input").value="Projet local";document.querySelector("#task-form").requestSubmit();return true})()');
   await wait('document.querySelector("#task-count").textContent.includes("1 tâche")','local task created');
   const backup=JSON.stringify({format:'nikoassist-tasks-v1',tasks:[
@@ -115,8 +131,9 @@ async function main(){
   guideState.browserExceptions=browserErrors.slice(0,3);
   assert.equal(guideState.visible,'hidden','Closed help should not cover focused mobile composer: '+JSON.stringify(guideState));
   assert.deepEqual(browserErrors,[],'Uncaught JS errors');
-  assert.deepEqual(httpPosts,[],'Task backup must not submit data to a server');
-  console.log('CHROMIUM NIKOASSIST PASS: add, merge, dedupe, confirm, invalid JSON, export, reload, 390px touch and privacy');
+  assert.deepEqual(httpPosts,[],'The static edition must not submit data to a server');
+  assert.deepEqual(unexpectedRequests,[],'No API calls or external requests without a link click');
+  console.log('CHROMIUM NIKOASSIST PASS: add, merge, dedupe, confirm, invalid JSON, export, reload, 390px touch, calculator, source links and no API');
  }catch(error){
   throw Error(error.message+(diagnostics?'\nBrowser diagnostics: '+diagnostics.slice(-1000):''));
  }finally{

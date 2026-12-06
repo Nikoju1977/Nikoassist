@@ -2,12 +2,15 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-for(const name of ['app.js','sw.js','tasks-backup.js','api/assistant.js','api/health.js']){
+for(const name of ['app.js','sw.js','tasks-backup.js']){
  const content=fs.readFileSync(path.join(__dirname,name),'utf8');
  new Function('module','require','process',content);
 }
 const page=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
 const js=fs.readFileSync(path.join(__dirname,'app.js'),'utf8');
+assert(!fs.existsSync(path.join(__dirname,'api')),'The static edition must ship no Vercel functions');
+assert(!/\b(?:fetch|XMLHttpRequest)\s*\(/.test(js),'Assistant must not perform background or user-triggered HTTP requests');
+assert(page.includes('Mode statique'),'Static mode must be clearly disclosed');
 for(const m of js.matchAll(/\$\('([^']+)'\)/g))assert(page.includes('id="'+m[1]+'"'),'Missing DOM id '+m[1]);
 assert(fs.existsSync(path.join(__dirname,'manifest.webmanifest')));
 assert(fs.existsSync(path.join(__dirname,'install.js')),'PWA install script');
@@ -39,4 +42,4 @@ assert.throws(()=>backup.parse(JSON.stringify({format:'nikoassist-tasks-v1',task
 assert.throws(()=>backup.parse('{invalid'),/JSON valide/);
 const filled=Array.from({length:200},(_,i)=>({text:'Tâche '+i,done:false}));
 assert.equal(backup.previewMerge(filled,parsed).toAdd.length,0,'Import must respect 200 task limit');
-console.log('PASS NikoAssist Web static + API syntax, portable backup, dedupe and controls');
+console.log('PASS NikoAssist Web static, no functions, portable backup, dedupe and controls');

@@ -1,0 +1,49 @@
+name: NikoAssist - GitHub Pages statique
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nikoassist-pages
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          node web/check.cjs
+          node web/sw-check.cjs
+          node web/production-audit.test.cjs
+          node web/browser-smoke.cjs
+      - name: Préparer uniquement des fichiers publics statiques
+        run: |
+          mkdir -p _site
+          for file in index.html styles.css app.js tasks-backup.js studio-niko-core.js manifest.webmanifest icon.svg icon-192.png icon-512.png install.js sw.js; do
+            cp "web/$file" "_site/$file"
+          done
+          cp LICENSE LICENSE_NOTICE.md _site/
+          touch _site/.nojekyll
+          test ! -e _site/api
+      - uses: actions/upload-pages-artifact@v3
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: verify
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/configure-pages@v5
+      - uses: actions/deploy-pages@v4
+        id: deployment

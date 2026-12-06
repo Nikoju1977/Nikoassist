@@ -8,19 +8,19 @@ const sample={
  '/app.js':'function syncHelpDuringEditing(){}',
  '/tasks-backup.js':"const FORMAT='nikoassist-tasks-v1';",
  '/styles.css':'.shell{display:grid}',
- '/api/health':JSON.stringify({ok:true,service:'nikoassist-web',pythonEngineConnected:false})
+ '/manifest.webmanifest':JSON.stringify({short_name:'NikoAssist',scope:'./',start_url:'./'})
 };
 function mockFetch(overrides={}){
  return async(url,options)=>{
-  assert(url.startsWith(BASE+'/'),'Audited URL must be the production origin');
+  assert(url.startsWith(BASE),'Audited URL must be the production origin');
   assert.equal(options.method,'GET');
-  const pathname=new URL(url).pathname;
+  const pathname='/'+url.slice(BASE.length);
   const value=Object.hasOwn(overrides,pathname)?overrides[pathname]:sample[pathname];
   if(value instanceof Error)throw value;
   const response=typeof value==='object'?value:{body:value,status:200};
   return new Response(response.body||'',{
    status:response.status||200,
-   headers:{'content-type':response.type||(pathname==='/api/health'?'application/json':pathname==='/'?'text/html':'application/javascript')}
+   headers:{'content-type':response.type||(pathname==='/manifest.webmanifest'?'application/json':pathname==='/'?'text/html':'application/javascript')}
   });
  };
 }
@@ -38,9 +38,9 @@ function mockFetch(overrides={}){
  const htmlInstead=await inspect(mockFetch({'/app.js':{body:'<!doctype html>',type:'text/html',status:200}}));
  assert.equal(htmlInstead.checks.find(x=>x.id==='interface').status,'mismatch');
  assert.match(htmlInstead.checks.find(x=>x.id==='interface').reason,/HTML/);
- const down=await inspect(mockFetch({'/api/health':new Error('offline')}));
+ const down=await inspect(mockFetch({'/manifest.webmanifest':new Error('offline')}));
  assert.equal(down.status,'partially_unreachable');
- assert.equal(down.checks.find(x=>x.id==='sante').http_status,null);
+ assert.equal(down.checks.find(x=>x.id==='manifest').http_status,null);
  const error=await inspect(mockFetch({'/app.js':{body:'Unavailable',status:503}}));
  assert.equal(error.status,'outdated_or_incomplete');
  assert.equal(error.checks.find(x=>x.id==='interface').http_status,503);
