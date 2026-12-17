@@ -22,7 +22,9 @@ jobs:
       - name: Validate web controls and local task backups
         run: node web/check.cjs
       - name: Check PWA cache update, offline fallback and API bypass
-        run: node web/sw-check.cjs
+        run: |
+          node web/sw-check.cjs
+          NIKO_SW_SCOPE=https://nikoassist.example/Nikoassist/ node web/sw-check.cjs
       - name: Chromium end-to-end task backup, privacy and mobile usability
         run: node web/browser-smoke.cjs
       - name: Regression tests for production deployment audit
