@@ -1,5 +1,5 @@
 /* NikoAssist Web — mises à jour des ressources avec secours hors connexion. */
-const CACHE='nikoassist-web-v8-static';
+const CACHE='nikoassist-web-v9-static';
 const PREFIX='nikoassist-web-';
 const ASSETS=['./','./index.html','./styles.css','./app.js','./tasks-backup.js','./studio-niko-core.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png','./install.js'];
 const ROOT=new URL('./',self.registration.scope);
@@ -15,28 +15,28 @@ self.addEventListener('activate',event=>event.waitUntil(
 self.addEventListener('fetch',event=>{
  const request=event.request;
  const url=new URL(request.url);
- if(request.method!=='GET'||url.origin!==self.location.origin||url.pathname.startsWith('/api/'))return;
+ if(request.method!=='GET'||url.origin!==ROOT.origin||!url.pathname.startsWith(ROOT.pathname)||url.pathname.startsWith('/api/')||url.pathname.startsWith(new URL('api/',ROOT).pathname))return;
  if(request.mode==='navigate'){
-  event.respondWith(fetch(request).then(response=>{
+  event.respondWith(fetch(request).then(async response=>{
    // Ne jamais remplacer l'accueil hors ligne avec la réponse d'une autre route.
    if(response.ok&&(url.pathname===ROOT.pathname||url.pathname===INDEX.pathname)){
     const copy=response.clone();
-    event.waitUntil(caches.open(CACHE).then(cache=>cache.put(INDEX.href,copy)));
+    await caches.open(CACHE).then(cache=>cache.put(INDEX.href,copy)).catch(()=>{});
    }
    return response;
-  }).catch(async()=>await caches.match(INDEX.href)||await caches.match(request)||Response.error()));
+  }).catch(async()=>{const cache=await caches.open(CACHE);return await cache.match(INDEX.href)||await cache.match(request)||Response.error();}));
   return;
  }
  if(SHELL.has(url.pathname)){
   // CSS/JS : réseau prioritaire. Une mise à jour de code ne reste plus bloquée dans l'ancien cache.
-  event.respondWith(fetch(request).then(response=>{
+  event.respondWith(fetch(request).then(async response=>{
    if(response.ok){
     const copy=response.clone();
-    event.waitUntil(caches.open(CACHE).then(cache=>cache.put(request,copy)));
+    await caches.open(CACHE).then(cache=>cache.put(request,copy)).catch(()=>{});
    }
    return response;
-  }).catch(async()=>await caches.match(request)||Response.error()));
+  }).catch(async()=>{const cache=await caches.open(CACHE);return await cache.match(request)||Response.error();}));
   return;
  }
- event.respondWith(caches.match(request).then(hit=>hit||fetch(request)));
+ event.respondWith(caches.open(CACHE).then(cache=>cache.match(request)).then(hit=>hit||fetch(request)));
 });

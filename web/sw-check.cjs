@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const path=require('node:path');
-const scope='https://nikoassist.example/';
+const scope=process.env.NIKO_SW_SCOPE||'https://nikoassist.example/';
 const routes=new Map();
 const stores=new Map();
 const listeners={};
@@ -53,7 +53,7 @@ async function request(uri,{method='GET',mode='same-origin'}={}){
 }
 (async()=>{
  stores.set('nikoassist-web-v6-task-restoration',new Map());
- stores.set('another-app-cache-v2',new Map());
+ stores.set('another-app-cache-v2',new Map([[urlOf('app.js'),new Response('FOREIGN-APP')]]));
  await lifecycle('install');
  await lifecycle('activate');
  assert(activated);
@@ -72,6 +72,8 @@ async function request(uri,{method='GET',mode='same-origin'}={}){
  online=false;
  assert.equal(await (await request('',{mode:'navigate'})).text(),'HOME-CURRENT','Unrelated page cannot overwrite offline homepage');
  assert.equal(await request('api/assistant'),null,'API requests bypass cache and service worker');
+ assert.equal(await request('/api/assistant'),null,'Root API bypass');
+ if(new URL(scope).pathname!=='/')assert.equal(await request('/another-app/index.html',{mode:'navigate'}),null,'Sibling PWA bypass');
  assert.equal(await request('app.js',{method:'POST'}),null,'Non-GET bypass');
  assert.equal(await request('https://another-domain.example/app.js'),null,'Cross-origin bypass');
  await assert.rejects(()=>request('file-not-cached.js'),/Offline/,'Offline missing asset must fail, not return HTML');
